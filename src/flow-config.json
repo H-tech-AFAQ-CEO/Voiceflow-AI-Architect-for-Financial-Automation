@@ -1,0 +1,367 @@
+{
+  "version": "1.0.0",
+  "name": "Financial Automation System",
+  "description": "Production-grade financial data collection and analysis",
+  "flow": {
+    "blocks": [
+      {
+        "id": "welcome_block",
+        "type": "interaction",
+        "name": "Welcome & Intent Recognition",
+        "config": {
+          "message": "Welcome to the Financial Automation System. I'll help you analyze your company's financial data.",
+          "variables": {
+            "flow.session_id": "{{generateUUID()}}",
+            "flow.start_timestamp": "{{getCurrentTimestamp()}}",
+            "flow.intent": "financial_data_collection"
+          }
+        },
+        "transitions": {
+          "next": "company_data_collection"
+        }
+      },
+      {
+        "id": "company_data_collection",
+        "type": "input",
+        "name": "Company Data Collection",
+        "config": {
+          "fields": [
+            {
+              "name": "company_name",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "minLength": 2,
+                "maxLength": 100,
+                "pattern": "^[a-zA-Z0-9\\s\\-&.,]+$"
+              },
+              "prompt": "What is your company name?"
+            },
+            {
+              "name": "country",
+              "type": "dropdown",
+              "required": true,
+              "options": [
+                {"value": "US", "label": "United States"},
+                {"value": "GB", "label": "United Kingdom"},
+                {"value": "DE", "label": "Germany"},
+                {"value": "FR", "label": "France"},
+                {"value": "JP", "label": "Japan"},
+                {"value": "CA", "label": "Canada"},
+                {"value": "AU", "label": "Australia"}
+              ],
+              "prompt": "Which country is your company based in?"
+            },
+            {
+              "name": "currency",
+              "type": "dropdown",
+              "required": true,
+              "options": [
+                {"value": "USD", "label": "USD - US Dollar"},
+                {"value": "EUR", "label": "EUR - Euro"},
+                {"value": "GBP", "label": "GBP - British Pound"},
+                {"value": "JPY", "label": "JPY - Japanese Yen"},
+                {"value": "CAD", "label": "CAD - Canadian Dollar"},
+                {"value": "AUD", "label": "AUD - Australian Dollar"}
+              ],
+              "prompt": "What is your primary currency?"
+            }
+          ]
+        },
+        "transitions": {
+          "success": "financial_data_collection",
+          "error": "company_data_error_handler"
+        }
+      },
+      {
+        "id": "company_data_error_handler",
+        "type": "decision",
+        "name": "Company Data Error Handler",
+        "config": {
+          "conditions": [
+            {
+              "if": "{{company_name_invalid}}",
+              "message": "Please provide a valid company name (2-100 characters, alphanumeric and spaces only)"
+            },
+            {
+              "if": "{{country_invalid}}",
+              "message": "Please select a valid country from the list"
+            },
+            {
+              "if": "{{currency_invalid}}",
+              "message": "Please select a valid currency from the dropdown"
+            }
+          ]
+        },
+        "transitions": {
+          "retry": "company_data_collection"
+        }
+      },
+      {
+        "id": "financial_data_collection",
+        "type": "input",
+        "name": "Financial Data Collection",
+        "config": {
+          "fields": [
+            {
+              "name": "revenue",
+              "type": "number",
+              "required": true,
+              "validation": {
+                "min": 0.01,
+                "max": 999999999999.99,
+                "decimalPlaces": 2
+              },
+              "prompt": "What is your annual revenue?"
+            },
+            {
+              "name": "operating_costs",
+              "type": "number",
+              "required": true,
+              "validation": {
+                "min": 0,
+                "max": 999999999999.99,
+                "decimalPlaces": 2
+              },
+              "prompt": "What are your annual operating costs?"
+            }
+          ]
+        },
+        "transitions": {
+          "success": "data_integrity_validation",
+          "error": "financial_data_error_handler"
+        }
+      },
+      {
+        "id": "financial_data_error_handler",
+        "type": "decision",
+        "name": "Financial Data Error Handler",
+        "config": {
+          "conditions": [
+            {
+              "if": "{{revenue_not_numeric}}",
+              "message": "Revenue must be a valid number greater than 0"
+            },
+            {
+              "if": "{{revenue_too_low}}",
+              "message": "Revenue must be greater than 0"
+            },
+            {
+              "if": "{{operating_costs_not_numeric}}",
+              "message": "Operating costs must be a valid number (0 or greater)"
+            },
+            {
+              "if": "{{operating_costs_negative}}",
+              "message": "Operating costs cannot be negative"
+            },
+            {
+              "if": "{{revenue_le_costs}}",
+              "message": "Warning: Revenue should typically exceed operating costs for profitability. Continue anyway?"
+            }
+          ]
+        },
+        "transitions": {
+          "retry": "financial_data_collection",
+          "continue": "data_integrity_validation"
+        }
+      },
+      {
+        "id": "data_integrity_validation",
+        "type": "javascript",
+        "name": "Data Integrity Validation",
+        "config": {
+          "code": "const validation = require('../utils/validation.js');\nconst results = validation.validateFinancialData(user, flow);\nsetVariable('validation_results', results);\nsetVariable('data_collection_complete', true);"
+        },
+        "transitions": {
+          "next": "currency_conversion"
+        }
+      },
+      {
+        "id": "currency_conversion",
+        "type": "api",
+        "name": "Currency Conversion API",
+        "config": {
+          "endpoint": "https://api.exchangerate-api.com/v4/latest/{{currency}}",
+          "method": "GET",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "timeout": 5000,
+          "retries": {
+            "max": 2,
+            "delays": [1000, 2000],
+            "conditions": ["5xx", "timeout", "network_error"]
+          },
+          "successHandler": "setVariable('conversion_rate_usd', response.rates.USD || 1.0);",
+          "errorHandler": "setVariable('conversion_rate_usd', 1.0);"
+        },
+        "transitions": {
+          "success": "financial_calculations",
+          "error": "currency_conversion_error"
+        }
+      },
+      {
+        "id": "currency_conversion_error",
+        "type": "decision",
+        "name": "Currency Conversion Error Handler",
+        "config": {
+          "conditions": [
+            {
+              "if": "{{all_retries_failed}}",
+              "message": "Unable to fetch currency rates. Using 1:1 conversion as fallback."
+            },
+            {
+              "if": "{{invalid_response}}",
+              "message": "Currency service returned invalid data. Please try again later."
+            }
+          ]
+        },
+        "transitions": {
+          "continue": "financial_calculations"
+        }
+      },
+      {
+        "id": "financial_calculations",
+        "type": "javascript",
+        "name": "Financial Calculations",
+        "config": {
+          "code": "const calculations = require('../utils/calculations.js');\nconst results = calculations.calculateFinancialMetrics(user, api, calc);\nObject.keys(results).forEach(key => setVariable(key, results[key]));"
+        },
+        "transitions": {
+          "next": "llm_analysis"
+        }
+      },
+      {
+        "id": "llm_analysis",
+        "type": "ai",
+        "name": "LLM Financial Analysis",
+        "config": {
+          "model": "gpt-4",
+          "prompt": "Based on the following validated financial data, provide a concise analysis:\\n\\nCompany: {{company_name}}\\nRevenue (USD): ${{revenue_usd}}\\nOperating Costs (USD): ${{operating_costs_usd}}\\nGross Margin (USD): ${{gross_margin}}\\nMargin Percentage: {{margin_percentage}}%\\n\\nProvide ONLY:\\n1. One-sentence profitability assessment\\n2. One key financial insight\\n3. One recommendation\\n\\nConstraints:\\n- Use only the provided data\\n- Do not hallucinate additional metrics\\n- Keep response under 100 words\\n- Focus on actionable insights",
+          "maxTokens": 150,
+          "temperature": 0.3
+        },
+        "transitions": {
+          "success": "llm_output_validation",
+          "error": "llm_error_handler"
+        }
+      },
+      {
+        "id": "llm_output_validation",
+        "type": "javascript",
+        "name": "LLM Output Validation",
+        "config": {
+          "code": "const validation = require('../utils/llm-validation.js');\nconst result = validation.validateLLMOutput(llm_analysis_output);\nif (result.isValid) {\n  setVariable('validated_llm_output', llm_analysis_output);\n} else {\n  setVariable('llm_validation_errors', result.errors);\n}"
+        },
+        "transitions": {
+          "valid": "webhook_transmission",
+          "invalid": "llm_retry_handler"
+        }
+      },
+      {
+        "id": "llm_retry_handler",
+        "type": "decision",
+        "name": "LLM Retry Handler",
+        "config": {
+          "maxRetries": 2,
+          "conditions": [
+            {
+              "if": "{{retry_count < 2}}",
+              "action": "retry"
+            },
+            {
+              "if": "{{retry_count >= 2}}",
+              "action": "use_template"
+            }
+          ]
+        },
+        "transitions": {
+          "retry": "llm_analysis",
+          "use_template": "template_fallback"
+        }
+      },
+      {
+        "id": "template_fallback",
+        "type": "javascript",
+        "name": "Template Fallback",
+        "config": {
+          "code": "const templates = require('../utils/templates.js');\nconst fallback = templates.getTemplateResponse(calc.profitability_status, calc.efficiency_score);\nsetVariable('validated_llm_output', fallback);"
+        },
+        "transitions": {
+          "next": "webhook_transmission"
+        }
+      },
+      {
+        "id": "webhook_transmission",
+        "type": "api",
+        "name": "Webhook Data Transmission",
+        "config": {
+          "endpoint": "{{config.webhook_endpoint}}",
+          "method": "POST",
+          "headers": {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer {{config.webhook_api_key}}",
+            "X-Session-ID": "{{flow.session_id}}"
+          },
+          "body": "{{structured_financial_data}}",
+          "timeout": 10000,
+          "retries": {
+            "max": 3,
+            "delays": [1000, 2000, 4000],
+            "conditions": ["5xx", "timeout", "network_error"]
+          }
+        },
+        "transitions": {
+          "success": "results_presentation",
+          "error": "webhook_error_handler"
+        }
+      },
+      {
+        "id": "webhook_error_handler",
+        "type": "decision",
+        "name": "Webhook Error Handler",
+        "config": {
+          "conditions": [
+            {
+              "if": "{{4xx_error}}",
+              "action": "log_auth_error"
+            },
+            {
+              "if": "{{5xx_error}}",
+              "action": "log_server_error"
+            },
+            {
+              "if": "{{timeout}}",
+              "action": "log_timeout"
+            }
+          ]
+        },
+        "transitions": {
+          "continue": "results_presentation"
+        }
+      },
+      {
+        "id": "results_presentation",
+        "type": "interaction",
+        "name": "Results Presentation",
+        "config": {
+          "message": "Financial Analysis Complete for {{company_name}}\\n\\n📊 Key Metrics:\\n• Revenue: ${{revenue_usd}} USD\\n• Operating Costs: ${{operating_costs_usd}} USD\\n• Gross Margin: ${{gross_margin}} USD\\n• Margin Percentage: {{margin_percentage}}%\\n\\n💡 Analysis: {{validated_llm_output}}\\n\\n✅ Data has been processed and stored successfully."
+        },
+        "transitions": {
+          "next": "session_cleanup"
+        }
+      },
+      {
+        "id": "session_cleanup",
+        "type": "javascript",
+        "name": "Session Cleanup",
+        "config": {
+          "code": "const cleanup = require('../utils/cleanup.js');\ncleanup.logSessionCompletion(flow, calc, webhook_success);\ncleanup.clearSensitiveData(['revenue', 'operating_costs']);"
+        },
+        "transitions": {
+          "next": "end"
+        }
+      }
+    ]
+  }
+}

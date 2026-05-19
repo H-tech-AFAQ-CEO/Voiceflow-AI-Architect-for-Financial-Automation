@@ -1,0 +1,97 @@
+{
+  "name": "voiceflow-financial-automation",
+  "version": "1.0.0",
+  "description": "Production-grade Voiceflow financial automation system",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "lint": "eslint src/ utils/ config/",
+    "lint:fix": "eslint src/ utils/ config/ --fix",
+    "validate": "node scripts/validate-config.js",
+    "build": "npm run lint && npm run test && npm run validate",
+    "deploy": "npm run build && node scripts/deploy.js"
+  },
+  "keywords": [
+    "voiceflow",
+    "financial",
+    "automation",
+    "ai",
+    "fintech",
+    "enterprise"
+  ],
+  "author": "Voiceflow AI Architect",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "helmet": "^7.0.0",
+    "dotenv": "^16.3.1",
+    "axios": "^1.5.0",
+    "joi": "^17.9.2",
+    "winston": "^3.10.0",
+    "node-cron": "^3.0.2",
+    "express-rate-limit": "^6.8.1",
+    "express-validator": "^7.0.1",
+    "compression": "^1.7.4",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "jest": "^29.6.2",
+    "nodemon": "^3.0.1",
+    "eslint": "^8.45.0",
+    "eslint-config-standard": "^17.1.0",
+    "eslint-plugin-import": "^2.27.5",
+    "eslint-plugin-node": "^11.1.0",
+    "eslint-plugin-promise": "^6.1.1",
+    "supertest": "^6.3.3",
+    "@types/jest": "^29.5.3"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/voiceflow-financial-automation.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/voiceflow-financial-automation/issues"
+  },
+  "homepage": "https://github.com/your-org/voiceflow-financial-automation#readme",
+  "jest": {
+    "testEnvironment": "node",
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "utils/**/*.js",
+      "!src/index.js",
+      "!**/node_modules/**"
+    ],
+    "coverageDirectory": "coverage",
+    "coverageReporters": [
+      "text",
+      "lcov",
+      "html"
+    ]
+  },
+  "eslintConfig": {
+    "extends": "standard",
+    "env": {
+      "node": true,
+      "es2021": true,
+      "jest": true
+    },
+    "parserOptions": {
+      "ecmaVersion": 12,
+      "sourceType": "module"
+    },
+    "rules": {
+      "no-console": "warn",
+      "prefer-const": "error",
+      "no-var": "error"
+    }
+  }
+}

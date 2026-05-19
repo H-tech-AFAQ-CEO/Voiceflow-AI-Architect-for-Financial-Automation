@@ -1,0 +1,176 @@
+{
+  "environment": "production",
+  "version": "1.0.0",
+  "api": {
+    "currency": {
+      "base_url": "https://api.exchangerate-api.com/v4/latest/",
+      "timeout": 5000,
+      "max_retries": 2,
+      "retry_delays": [1000, 2000],
+      "fallback_rates": {
+        "USD": 1.0,
+        "EUR": 1.08,
+        "GBP": 1.27,
+        "JPY": 0.0067,
+        "CAD": 0.74,
+        "AUD": 0.66
+      }
+    },
+    "webhook": {
+      "timeout": 10000,
+      "max_retries": 3,
+      "retry_delays": [1000, 2000, 4000],
+      "success_codes": [200, 201, 202, 204]
+    },
+    "llm": {
+      "model": "gpt-4",
+      "max_tokens": 150,
+      "temperature": 0.3,
+      "timeout": 30000,
+      "max_retries": 2
+    }
+  },
+  "validation": {
+    "company_name": {
+      "min_length": 2,
+      "max_length": 100,
+      "pattern": "^[a-zA-Z0-9\\s\\-&.,]+$"
+    },
+    "financial_data": {
+      "min_value": 0,
+      "max_value": 999999999999.99,
+      "decimal_places": 2,
+      "revenue_min": 0.01
+    },
+    "llm_output": {
+      "max_word_count": 100,
+      "required_sections": 3,
+      "min_section_length": 10
+    }
+  },
+  "business_rules": {
+    "cost_ratio_warnings": {
+      "high": 90,
+      "medium": 75
+    },
+    "margin_thresholds": {
+      "excellent": 30,
+      "high": 20,
+      "medium": 10,
+      "low": 0
+    },
+    "round_number_threshold": 1000000
+  },
+  "logging": {
+    "level": "info",
+    "include_sensitive_data": false,
+    "retention_days": 90,
+    "audit_trail": true
+  },
+  "security": {
+    "session_timeout": 1800000,
+    "max_concurrent_sessions": 1000,
+    "rate_limiting": {
+      "requests_per_minute": 60,
+      "burst_limit": 10
+    }
+  },
+  "monitoring": {
+    "health_check_interval": 60000,
+    "metrics_collection": true,
+    "alert_thresholds": {
+      "error_rate": 0.05,
+      "response_time": 5000,
+      "memory_usage": 0.8
+    }
+  },
+  "features": {
+    "enable_fallbacks": true,
+    "enable_caching": true,
+    "enable_audit_logging": true,
+    "enable_monitoring": true,
+    "enable_rate_limiting": true
+  },
+  "countries": [
+    {
+      "code": "US",
+      "name": "United States",
+      "currency": "USD",
+      "dialing_code": "+1"
+    },
+    {
+      "code": "GB",
+      "name": "United Kingdom",
+      "currency": "GBP",
+      "dialing_code": "+44"
+    },
+    {
+      "code": "DE",
+      "name": "Germany",
+      "currency": "EUR",
+      "dialing_code": "+49"
+    },
+    {
+      "code": "FR",
+      "name": "France",
+      "currency": "EUR",
+      "dialing_code": "+33"
+    },
+    {
+      "code": "JP",
+      "name": "Japan",
+      "currency": "JPY",
+      "dialing_code": "+81"
+    },
+    {
+      "code": "CA",
+      "name": "Canada",
+      "currency": "CAD",
+      "dialing_code": "+1"
+    },
+    {
+      "code": "AU",
+      "name": "Australia",
+      "currency": "AUD",
+      "dialing_code": "+61"
+    }
+  ],
+  "currencies": [
+    {
+      "code": "USD",
+      "name": "US Dollar",
+      "symbol": "$",
+      "decimal_places": 2
+    },
+    {
+      "code": "EUR",
+      "name": "Euro",
+      "symbol": "€",
+      "decimal_places": 2
+    },
+    {
+      "code": "GBP",
+      "name": "British Pound",
+      "symbol": "£",
+      "decimal_places": 2
+    },
+    {
+      "code": "JPY",
+      "name": "Japanese Yen",
+      "symbol": "¥",
+      "decimal_places": 0
+    },
+    {
+      "code": "CAD",
+      "name": "Canadian Dollar",
+      "symbol": "C$",
+      "decimal_places": 2
+    },
+    {
+      "code": "AUD",
+      "name": "Australian Dollar",
+      "symbol": "A$",
+      "decimal_places": 2
+    }
+  ]
+}
